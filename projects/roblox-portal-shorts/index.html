@@ -376,6 +376,7 @@ function platformTopAt(x) {
 
 // --- Небо, облака, горы ----------------------------------------------------------
 const clouds = [];
+const windmillBlades = [];
 const swayTrees = [];
 {
   const skyMat = new THREE.ShaderMaterial({
@@ -452,7 +453,7 @@ const swayTrees = [];
   g.add(rBox(15, 1.1, 7.5, 0.4, slabMat, 0, -0.55, 0));
   const stoneMat = stdMat(0xb8ad9e, { roughness: 1 });
   const stoneMat2 = stdMat(0xa99b84, { roughness: 1 });
-  g.add(rBox(13.5, 9, 6.5, 0.5, stoneMat2, 0, -5.6, 0)); // тело замка под двором
+  g.add(rBox(13.5, 12.5, 6.5, 0.5, stoneMat2, 0, -6.8, 0)); // тело замка до земли
   // задняя стена с зубцами и боковые парапеты
   g.add(rBox(15, 1.7, 0.6, 0.25, stoneMat, 0, 0.85, -3.45));
   for (let i = 0; i < 10; i++) g.add(rBox(0.72, 0.55, 0.6, 0.2, stoneMat, -6.75 + i * 1.5, 1.95, -3.45));
@@ -540,11 +541,15 @@ const swayTrees = [];
     hs.position.set(x, -3.0, z);
     g.add(hs);
   }
-  for (let i = 0; i < 15; i++) {
-    const x = -24 + i * 5.6 + (skyRng() - 0.5) * 2.2;
-    const z = -12 - skyRng() * 9;
+  for (let i = 0; i < 24; i++) {
+    const x = -26 + i * 4.3 + (skyRng() - 0.5) * 1.8;
+    const z = -11 - skyRng() * 10;
     if (skyRng() < 0.45) tower(x, z, 1.7 + skyRng() * 1.3, 7 + skyRng() * 6);
     else house(x, z, 3 + skyRng() * 2, 3 + skyRng() * 2.4);
+  }
+  // второй дальний ряд башен (больше, в тумане)
+  for (let i = 0; i < 10; i++) {
+    tower(-30 + i * 11 + (skyRng() - 0.5) * 4, -27 - skyRng() * 10, 2.4 + skyRng() * 1.4, 12 + skyRng() * 8);
   }
   // большой замок позади маршрута
   {
@@ -561,9 +566,88 @@ const swayTrees = [];
     for (let i = 0; i < 7; i++) castle.add(rBox(0.8, 0.6, 0.5, 0.2, sm, -4.5 + i * 1.5, 8.3, 2.9));
     castle.add(rBox(1.8, 2.6, 0.2, 0.1, woodDark, 0, 1.3, 3.05)); // ворота
     castle.position.set(20, -3.2, -19);
+    castle.scale.setScalar(1.3);
     g.add(castle);
   }
   scene.add(g);
+}
+
+
+// --- Долина внизу: поля, река, деревня, ветряная мельница, парящие островки -------
+{
+  const valley = new THREE.Group();
+  valley.add(rBox(190, 1.2, 110, 0.4, stdMat(0x7fb069, { roughness: 1 }), 22, -13.6, -28)); // земля долины
+  valley.add(rBox(190, 0.18, 4.5, 0.08, stdMat(0x6ec6e8, { roughness: 0.4, emissive: 0x38bdf8, emissiveIntensity: 0.15 }), 22, -12.95, -20)); // река
+  valley.add(rBox(190, 0.16, 3.2, 0.08, stdMat(0xd9b98a, { roughness: 1 }), 22, -12.96, -7.5)); // дорога
+  const fieldCols = [0xf2d16b, 0xa8c686, 0xe8a87c, 0x95c47a];
+  const frng = createRng(99);
+  for (let i = 0; i < 18; i++) {
+    const fw = 6 + frng() * 8, fd = 4 + frng() * 4;
+    valley.add(rBox(fw, 0.22, fd, 0.1, stdMat(fieldCols[i % 4], { roughness: 1 }),
+      -34 + frng() * 130, -12.92, i % 2 ? -11 - frng() * 5 : -24 - frng() * 10));
+  }
+  const vrng = createRng(1234);
+  function valleyHouse(x, z, sc) {
+    const hs = new THREE.Group();
+    const wallC = [0xf3e5c8, 0xefd9bd, 0xf7ecd4][Math.floor(vrng() * 3)];
+    hs.add(rBox(2.6 * sc, 2.2 * sc, 2.2 * sc, 0.25, stdMat(wallC, { roughness: 1 }), 0, 1.1 * sc, 0));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3 * sc, 1.8 * sc, 16), stdMat(vrng() < 0.5 ? 0xc2573b : 0xa855f7, { roughness: 0.95 }));
+    roof.position.y = 3.0 * sc; hs.add(roof);
+    hs.add(rBox(0.45 * sc, 0.45 * sc, 0.08, 0.08, stdMat(0xffd98a, { emissive: 0xf59e0b, emissiveIntensity: 0.55 }), 0.5 * sc, 1.3 * sc, 1.12 * sc));
+    hs.position.set(x, -13, z); hs.rotation.y = vrng() * 0.6 - 0.3;
+    valley.add(hs);
+  }
+  function valleyTree(x, z, sc) {
+    const t = new THREE.Group();
+    t.add(capsule(0.16 * sc, 1.1 * sc, stdMat(0xa8743c, { roughness: 1 }), 0, 0.8 * sc, 0));
+    const lm = stdMat([0x5cc978, 0x66bb6a, 0x8fbc6a][Math.floor(vrng() * 3)], { roughness: 1 });
+    t.add(ball(0.9 * sc, lm, 0, 2.0 * sc, 0));
+    t.add(ball(0.65 * sc, lm, 0.5 * sc, 1.6 * sc, 0.2 * sc));
+    t.position.set(x, -13, z);
+    valley.add(t);
+  }
+  for (let i = 0; i < 18; i++) valleyHouse(-30 + vrng() * 120, -16 - vrng() * 24, 0.9 + vrng() * 0.7);
+  for (let i = 0; i < 26; i++) valleyTree(-34 + vrng() * 130, -6 - vrng() * 36, 0.8 + vrng() * 0.9);
+  // ветряная мельница с вращающимися крыльями
+  const mill = new THREE.Group();
+  const millBody = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.1, 5.5, 14), stdMat(0xd8cdb8, { roughness: 1 }));
+  millBody.position.y = 2.75; mill.add(millBody);
+  const millRoof = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.8, 14), stdMat(0xc2573b, { roughness: 0.95 }));
+  millRoof.position.y = 6.3; mill.add(millRoof);
+  const blades = new THREE.Group();
+  for (let bi = 0; bi < 4; bi++) {
+    const arm = new THREE.Group();
+    arm.add(rBox(0.35, 3.6, 0.18, 0.07, stdMat(0x9a6a3f, { roughness: 0.95 }), 0, 1.8, 0));
+    arm.add(rBox(0.85, 2.4, 0.1, 0.04, stdMat(0xf3e5c8, { roughness: 0.95 }), 0.45, 2.2, 0.12));
+    arm.rotation.z = bi * Math.PI / 2;
+    blades.add(arm);
+  }
+  blades.position.set(0, 4.6, 2.0);
+  mill.add(blades);
+  windmillBlades.push(blades);
+  mill.position.set(34, -13, -24);
+  valley.add(mill);
+  // парящие островки-декор под маршрутом
+  const decoIslands = [[6, -5.5, -9], [20, -6.5, -10], [34, -5, -9], [47, -6.5, -10], [60, -5.5, -9]];
+  decoIslands.forEach(([dx, dy, dz], di) => {
+    const ig = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.4, 18), stdMat(0xa79bb5, { roughness: 1 }));
+    cone.rotation.x = Math.PI; cone.position.y = -1.9; ig.add(cone);
+    ig.add(ball(2.4, stdMat(0xc2b6a2, { roughness: 1 }), 0, -0.7, 0, 1, 0.3, 1));
+    if (di % 2 === 0) {
+      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 2.2, 14), stdMat(0xb5a891, { roughness: 1 }));
+      tw.position.set(-0.7, 1.0, -0.4); ig.add(tw);
+      const rf = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.5, 14), stdMat(0xa855f7, { roughness: 0.95 }));
+      rf.position.set(-0.7, 2.8, -0.4); ig.add(rf);
+    } else {
+      ig.add(capsule(0.14, 0.9, stdMat(0xa8743c, { roughness: 1 }), 0.5, 0.6, -0.3));
+      ig.add(ball(0.85, stdMat(0x5cc978, { roughness: 1 }), 0.5, 1.7, -0.3));
+      ig.add(ball(0.6, stdMat(0x5cc978, { roughness: 1 }), 1.05, 1.4, -0.1));
+    }
+    ig.position.set(dx, dy, dz);
+    valley.add(ig);
+  });
+  scene.add(valley);
 }
 
 // --- Острова и платформы ------------------------------------------------------------
@@ -851,12 +935,11 @@ const boyParts = {};
   function buildLeg(z, mat, shoeMatC) {
     const g = new THREE.Group();
     g.position.set(0, 1.28, z);
-    g.add(capsule(0.155, 0.66, mat, 0, -0.5, 0));
+    g.add(rBox(0.38, 0.98, 0.4, 0.1, mat, 0, -0.5, 0)); // R6-нога (блок)
     const shoeG = new THREE.Group();
-    shoeG.position.set(0.08, -1.0, 0);
-    shoeG.add(rBox(0.52, 0.24, 0.3, 0.11, shoeMatC, 0, 0, 0));
-    shoeG.add(rBox(0.56, 0.11, 0.34, 0.05, sole, 0, -0.14, 0));
-    shoeG.add(ball(0.11, sole, 0.22, 0.09, 0, 1, 0.7, 1));
+    shoeG.position.set(0.1, -1.04, 0);
+    shoeG.add(rBox(0.5, 0.26, 0.42, 0.09, shoeMatC, 0.04, 0, 0));
+    shoeG.add(rBox(0.54, 0.12, 0.46, 0.05, sole, 0.04, -0.16, 0));
     g.add(shoeG);
     boy.add(g);
     return g;
@@ -867,71 +950,47 @@ const boyParts = {};
   const torsoG = new THREE.Group();
   torsoG.position.set(0, 1.18, 0);
   boy.add(torsoG);
-  torsoG.add(rBox(0.7, 1.05, 0.72, 0.26, hoodie, 0, 0.54, 0)); // туника
-  torsoG.add(rBox(0.34, 0.3, 0.66, 0.12, hoodieFar, -0.38, 0.8, 0)); // капюшон-плащ сзади
-  torsoG.add(rBox(0.74, 0.2, 0.76, 0.09, stdMat(0x6e4a2f, { roughness: 0.9 }), 0, 0.3, 0)); // ремень
-  torsoG.add(ball(0.11, stdMat(0xfbbf24, { metalness: 0.5, roughness: 0.35, emissive: 0xf59e0b, emissiveIntensity: 0.25 }), 0.37, 0.3, 0, 0.45, 1, 1.3)); // пряжка
+  torsoG.add(rBox(0.95, 1.05, 0.55, 0.1, hoodie, 0, 0.54, 0)); // R6-торс
+  torsoG.add(rBox(0.3, 0.36, 0.6, 0.1, hoodieFar, -0.56, 0.82, 0)); // капюшон-плащ сзади
+  torsoG.add(rBox(0.99, 0.2, 0.59, 0.06, stdMat(0x6e4a2f, { roughness: 0.9 }), 0, 0.3, 0)); // ремень
+  torsoG.add(ball(0.12, stdMat(0xfbbf24, { metalness: 0.5, roughness: 0.35, emissive: 0xf59e0b, emissiveIntensity: 0.25 }), 0.5, 0.3, 0, 0.4, 1, 1.4)); // пряжка
   torsoG.add(ball(0.15, stdMat(0xfff6e8, { roughness: 0.9 }), 0.1, 1.02, 0, 1, 0.7, 1)); // воротник
   boyParts.torsoG = torsoG;
 
   const headG = new THREE.Group();
   headG.position.set(0.05, 1.12, 0);
   torsoG.add(headG);
-  headG.add(rBox(0.94, 0.94, 0.88, 0.34, skin, 0, 0.5, 0));
-  // объёмное лицо: читается и спереди, и сбоку
-  const faceDark = stdMat(0x2b2118, { roughness: 0.55 });
-  const cheekM = stdMat(0xffa3a3, { roughness: 0.85 });
-  function buildFace(mood) {
-    const f = new THREE.Group();
-    f.position.set(0.07, 0.52, 0.44);
-    const eyeR = mood === "wow" ? 0.068 : 0.055;
-    for (const s of [1, -1]) {
-      f.add(ball(eyeR, faceDark, s * 0.18, 0.09, 0.015, 1, 1.2, 0.55));
-      f.add(ball(0.02, stdMat(0xffffff), s * 0.18 + 0.02, 0.13, 0.045));
-      f.add(ball(0.062, cheekM, s * 0.29, -0.04, 0.005, 1, 0.72, 0.4));
-      if (mood === "brave") {
-        const brow = rBox(0.18, 0.05, 0.05, 0.02, faceDark, s * 0.18, 0.2, 0.02);
-        brow.rotation.z = s * 0.45;
-        f.add(brow);
-      }
-    }
-    if (mood === "happy") {
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 8, 20, Math.PI), faceDark);
-      smile.position.set(0, -0.08, 0.02);
-      smile.rotation.z = Math.PI;
-      f.add(smile);
-    } else if (mood === "wow") {
-      f.add(ball(0.075, faceDark, 0, -0.13, 0.015, 1, 1.15, 0.5));
-    } else {
-      const mouth = rBox(0.17, 0.045, 0.045, 0.02, faceDark, 0, -0.15, 0.02);
-      mouth.rotation.z = 0.12;
-      f.add(mouth);
-    }
-    return f;
-  }
-  boyParts.faceGroups = {};
+  headG.add(rBox(1.0, 0.92, 0.92, 0.14, skin, 0, 0.5, 0)); // R6-голова (куб)
+  // лицо-декаль строго по центру спереди (+Z): взгляд прямо в камеру, без «сбоку»
+  const faceMats = {};
   for (const mood of ["happy", "wow", "brave"]) {
-    const fg = buildFace(mood);
-    fg.visible = mood === "happy";
-    headG.add(fg);
-    boyParts.faceGroups[mood] = fg;
+    faceMats[mood] = new THREE.MeshBasicMaterial({
+      map: faceTexture(mood), transparent: true, depthWrite: false,
+    });
   }
-  // волосы мягкой шапкой
-  headG.add(ball(0.52, hairMat, -0.1, 0.88, 0, 1.0, 0.58, 0.95));
-  headG.add(rBox(0.48, 0.34, 0.84, 0.16, hairMat, 0.34, 0.74, 0));
-  headG.add(rBox(0.3, 0.66, 0.84, 0.14, hairMat, -0.44, 0.48, 0));
+  const facePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.82), faceMats.happy);
+  facePlane.position.set(0, 0.5, 0.466);
+  headG.add(facePlane);
+  boyParts.facePlane = facePlane;
+  boyParts.faceMats = faceMats;
+  // блочные волосы в стиле Roblox
+  headG.add(rBox(1.08, 0.32, 1.0, 0.1, hairMat, -0.02, 0.96, 0));
+  headG.add(rBox(1.0, 0.3, 0.26, 0.08, hairMat, 0, 0.84, 0.4)); // чёлка спереди
+  headG.add(rBox(1.0, 0.72, 0.26, 0.08, hairMat, 0, 0.6, -0.4)); // волосы сзади
+  headG.add(rBox(0.24, 0.52, 0.95, 0.08, hairMat, -0.48, 0.68, 0));
+  headG.add(rBox(0.24, 0.52, 0.95, 0.08, hairMat, 0.48, 0.68, 0));
   boyParts.headG = headG;
 
   function buildArm(z, mat) {
     const g = new THREE.Group();
     g.position.set(0, 0.9, z);
-    g.add(capsule(0.135, 0.54, mat, 0, -0.38, 0));
-    g.add(ball(0.155, skin, 0, -0.76, 0));
+    g.add(rBox(0.34, 0.88, 0.36, 0.09, mat, 0, -0.42, 0)); // R6-рука (блок)
+    g.add(rBox(0.34, 0.3, 0.36, 0.09, skin, 0, -0.8, 0));
     torsoG.add(g);
     return g;
   }
-  boyParts.armNear = buildArm(0.42, hoodie);
-  boyParts.armFar = buildArm(-0.42, hoodieFar);
+  boyParts.armNear = buildArm(0.46, hoodie);
+  boyParts.armFar = buildArm(-0.46, hoodieFar);
 
   // неоновый меч в ближней руке
   const sword = new THREE.Group();
@@ -973,9 +1032,7 @@ const dogParts = {};
   const caramel = stdMat(0xf0ae6e, { roughness: 0.95 });
   const darkM = stdMat(0x39415e, { roughness: 0.7 });
 
-  const body = capsule(0.38, 0.66, fur, 0, 0.64, 0);
-  body.rotation.z = Math.PI / 2;
-  dog.add(body);
+  dog.add(rBox(1.15, 0.6, 0.6, 0.16, fur, 0, 0.64, 0)); // R6-тело (блок)
   const spotN = ball(0.3, caramel, -0.18, 0.74, 0.26, 1.1, 0.8, 0.5);
   const spotF = ball(0.3, furShade, -0.18, 0.74, -0.26, 1.1, 0.8, 0.5);
   dog.add(spotN, spotF);
@@ -983,15 +1040,15 @@ const dogParts = {};
   const headG = new THREE.Group();
   headG.position.set(0.72, 0.97, 0);
   dog.add(headG);
-  headG.add(rBox(0.66, 0.6, 0.6, 0.24, fur, 0, 0, 0));
-  headG.add(rBox(0.4, 0.32, 0.42, 0.15, caramel, 0.44, -0.09, 0));
-  headG.add(ball(0.125, darkM, 0.66, 0.02, 0));
+  headG.add(rBox(0.72, 0.64, 0.62, 0.12, fur, 0, 0, 0));
+  headG.add(rBox(0.42, 0.32, 0.44, 0.09, caramel, 0.46, -0.09, 0));
+  headG.add(ball(0.125, darkM, 0.69, 0.02, 0));
   for (const s of [1, -1]) {
     headG.add(ball(0.085, darkM, 0.18, 0.14, s * 0.31, 1, 1.15, 0.55));
     headG.add(ball(0.03, stdMat(0xffffff), 0.24, 0.21, s * 0.36));
     const ear = new THREE.Group();
     ear.position.set(-0.07, 0.3, s * 0.32);
-    const earMesh = capsule(0.12, 0.28, caramel, 0, -0.24, 0);
+    const earMesh = rBox(0.24, 0.52, 0.13, 0.05, caramel, 0, -0.26, 0);
     earMesh.scale.set(1, 1, 0.6);
     ear.add(earMesh);
     headG.add(ear);
@@ -1002,14 +1059,14 @@ const dogParts = {};
   headG.add(tongue);
   // рыцарский шлем с красным плюмажем
   const helmetM = stdMat(0xb9c4d6, { metalness: 0.65, roughness: 0.35 });
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.37, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), helmetM);
-  helmet.position.set(-0.03, 0.08, 0);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), helmetM);
+  helmet.position.set(-0.03, 0.1, 0);
   headG.add(helmet);
   const plumeM = stdMat(0xe5484d, { roughness: 0.9 });
-  headG.add(ball(0.11, plumeM, 0.16, 0.42, 0, 1, 1.25, 0.7));
-  headG.add(ball(0.13, plumeM, -0.02, 0.47, 0, 1, 1.3, 0.7));
-  headG.add(ball(0.11, plumeM, -0.2, 0.42, 0, 1, 1.25, 0.7));
-  headG.add(rBox(0.08, 0.26, 0.12, 0.04, helmetM, 0.35, 0.1, 0)); // носовая пластина
+  headG.add(ball(0.11, plumeM, 0.16, 0.47, 0, 1, 1.25, 0.7));
+  headG.add(ball(0.13, plumeM, -0.02, 0.53, 0, 1, 1.3, 0.7));
+  headG.add(ball(0.11, plumeM, -0.2, 0.47, 0, 1, 1.25, 0.7));
+  headG.add(rBox(0.08, 0.26, 0.12, 0.04, helmetM, 0.39, 0.12, 0)); // носовая пластина
   dogParts.headG = headG;
 
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.09, 12, 24),
@@ -1023,14 +1080,14 @@ const dogParts = {};
   for (const [lx, lz, arr] of [[0.38, 0.26, 0], [0.38, -0.26, 1], [-0.38, 0.26, 2], [-0.38, -0.26, 3]]) {
     const legG = new THREE.Group();
     legG.position.set(lx, 0.46, lz);
-    legG.add(capsule(0.105, 0.32, lz > 0 ? fur : furShade, 0, -0.21, 0));
-    legG.add(ball(0.135, caramel, 0.05, -0.42, 0, 1.15, 0.75, 1));
+    legG.add(rBox(0.2, 0.44, 0.22, 0.07, lz > 0 ? fur : furShade, 0, -0.22, 0));
+    legG.add(rBox(0.27, 0.16, 0.24, 0.06, caramel, 0.05, -0.44, 0));
     dog.add(legG);
     dogParts.legs.push(legG);
   }
   const tail = new THREE.Group();
   tail.position.set(-0.6, 0.86, 0);
-  const tailMesh = capsule(0.1, 0.32, fur, -0.14, 0.2, 0);
+  const tailMesh = rBox(0.16, 0.48, 0.16, 0.06, fur, -0.16, 0.22, 0);
   tailMesh.rotation.z = 0.65;
   tail.add(tailMesh);
   tail.add(ball(0.135, caramel, -0.28, 0.36, 0));
@@ -1072,12 +1129,30 @@ const dragonParts = {};
   bodyG.add(ball(0.88, bellyM, 0.82, -0.42, 0, 1.08, 0.8, 0.85));
   bodyG.add(ball(0.95, bodyM, -1.3, 0.1, 0, 1.05, 0.92, 0.9));
   bodyG.add(ball(0.78, darkM, -2.5, 0.16, 0, 1.05, 0.9, 0.88));
-  const spikeXs = [[1.05, 0.9], [0.22, 1.12], [-0.75, 1.05], [-1.75, 0.92], [-2.55, 0.78]];
+  const spikeXs = [[1.05, 0.95], [0.22, 1.18], [-0.75, 1.1], [-1.75, 0.97], [-2.55, 0.83]];
   for (const [sx, sy] of spikeXs) {
-    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.52, 14), spikeM);
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.66, 14), spikeM);
     sp.position.set(sx, sy, 0);
     sp.rotation.z = 0.35;
     bodyG.add(sp);
+  }
+  // брюшные пластины-сегменты
+  const plateM = stdMat(0xcabffa, { roughness: 0.9 });
+  for (const [px, py, rz] of [[1.32, -1.0, -0.5], [0.92, -1.16, -0.18], [0.5, -1.14, 0.05], [0.08, -1.0, 0.3], [-0.34, -0.82, 0.5]]) {
+    const plate = rBox(0.42, 0.12, 0.66, 0.05, plateM, px, py, 0);
+    plate.rotation.z = rz;
+    bodyG.add(plate);
+  }
+  // пятна-чешуйки по бокам тела
+  const spotDM = stdMat(0x7a68e8, { roughness: 0.95 });
+  for (const [sx2, sy2, sz2] of [[0.7, 0.35, 0.92], [-0.3, 0.55, 0.88], [-1.2, 0.2, 0.82], [0.1, -0.15, 0.98], [-0.9, -0.3, 0.85]]) {
+    bodyG.add(ball(0.3, spotDM, sx2, sy2, sz2, 1, 0.8, 0.35));
+    bodyG.add(ball(0.3, spotDM, sx2, sy2, -sz2, 1, 0.8, 0.35));
+  }
+  // второй ряд шипов мельче между основными
+  for (const [sx, sy] of [[0.65, 1.08], [-0.3, 1.2], [-1.3, 1.05], [-2.2, 0.88]]) {
+    const sp2 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.42, 12), spikeM);
+    sp2.position.set(sx, sy, 0); sp2.rotation.z = 0.35; bodyG.add(sp2);
   }
   dragonParts.bodyG = bodyG;
 
@@ -1105,8 +1180,8 @@ const dragonParts = {};
     const r = 0.66 - i * 0.11;
     segG.add(ball(r, i % 2 ? darkM : bodyM, -0.45, 0, 0, 1.25, 0.95, 0.95));
     if (i === 3) {
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.85, 14), spikeM);
-      tip.position.set(-1.35, 0.1, 0);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.1, 14), spikeM);
+      tip.position.set(-1.5, 0.12, 0);
       tip.rotation.z = Math.PI / 2.2;
       segG.add(tip);
     }
@@ -1125,6 +1200,17 @@ const dragonParts = {};
     bone.rotation.y = side * 0.35;
     g.add(m1, m2, bone);
     g.add(ball(0.3, hornM, -0.15, 0.75, side * 1.6));
+    // коготь на передней кромке крыла и пальцы-кости на мембране
+    const wclaw = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 10), hornM);
+    wclaw.position.set(-0.3, 0.62, side * 1.62);
+    wclaw.rotation.x = side * 0.7; wclaw.rotation.z = 0.9;
+    g.add(wclaw);
+    for (let fi = 0; fi < 2; fi++) {
+      const finger = capsule(0.07, 1.1 - fi * 0.3, darkM, -1.15 - fi * 0.35, 0.55 + fi * 0.3, side * (1.35 + fi * 0.3));
+      finger.rotation.x = Math.PI / 2;
+      finger.rotation.y = side * (0.5 + fi * 0.25);
+      g.add(finger);
+    }
     dragon.add(g);
     return g;
   }
@@ -1173,6 +1259,23 @@ const dragonParts = {};
     jaw.add(tooth);
   }
   headG.add(jaw);
+  // детали головы: щечные шипы, задние рога, дым из ноздрей
+  for (const s of [1, -1]) {
+    for (let ci = 0; ci < 3; ci++) {
+      const cspike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34 - ci * 0.06, 10), hornM);
+      cspike.position.set(-0.35 - ci * 0.32, -0.05 - ci * 0.18, s * 0.72);
+      cspike.rotation.x = s * 0.9; cspike.rotation.z = 0.5;
+      headG.add(cspike);
+    }
+    const rhorn = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.7, 10), hornM);
+    rhorn.position.set(-0.75, 0.55, s * 0.4);
+    rhorn.rotation.z = 1.9; rhorn.rotation.x = s * 0.35;
+    headG.add(rhorn);
+    const smokeM = stdMat(0xe8e4f5, { roughness: 1, transparent: true, opacity: 0.5 });
+    headG.add(ball(0.14, smokeM, 1.72, -0.02, s * 0.3, 1, 0.8, 1));
+    headG.add(ball(0.2, smokeM, 1.95, 0.08, s * 0.34, 1, 0.85, 1));
+    headG.add(ball(0.27, smokeM, 2.25, 0.22, s * 0.38, 1, 0.9, 1));
+  }
   dragonParts.headG = headG;
   dragonParts.jaw = jaw;
   addGlow(dragon, 0xb79cff, 11, -0.5, 0.6, 0, 0.16);
@@ -1432,13 +1535,13 @@ function updateBoy(t) {
   if (t >= 23.7 && t < 29.6) mood = "brave";
   if (mood !== lastMood) {
     lastMood = mood;
-    for (const k in boyParts.faceGroups) boyParts.faceGroups[k].visible = k === mood;
+    boyParts.facePlane.material = boyParts.faceMats[mood];
   }
   boyParts.sword.visible = t >= 24.55 && t < 29.55;
   boyParts.handCube.visible = t >= 30.1 && t < 31.5;
 
   const faceCam = 0.5 + 0.5 * Math.max(1 - sstep(3.8, 4.6, t), sstep(29.8, 30.7, t));
-  boy.rotation.y = -0.52 * faceCam + torso.rotation.y * 0.3;
+  boy.rotation.y = -0.34 * faceCam + torso.rotation.y * 0.3;
   const leapTilt = win(t, 23.4, 28.4, 0.8);
   boy.rotation.z = flightAmt * -0.3 - leapTilt * 0.3 + pointAmt * 0.05;
   const bob = Math.abs(Math.sin(phase)) * 0.09 * runAmt + Math.sin(clock * 2.1) * 0.04 * idleAmt - crouchAmt * 0.22;
@@ -1551,6 +1654,7 @@ function updateEnvironment(t) {
     c.position.x = c.userData.bx + Math.sin(t * 0.07 + c.userData.phase) * 2.0;
     c.position.y = c.userData.by + Math.sin(t * 0.16 + c.userData.phase) * 0.3;
   }
+  for (const b of windmillBlades) b.rotation.z = t * 0.7;
   for (const o of orbs) {
     o.position.y = o.userData.by + Math.sin(clock * 0.9 + o.userData.phase) * o.userData.amp;
   }
