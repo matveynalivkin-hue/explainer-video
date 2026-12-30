@@ -92,7 +92,8 @@ const three = createThreeStage(stage, {
   alpha: false,
   background: 0x8ec9f7,
   fov: 55,
-  exposure: 1.05,
+  exposure: 1.12,
+  shadows: true,
   fog: { color: 0xbfe0fb, density: 0.0075 },
   skyLight: 0xffffff,
   groundLight: 0xffe9c9,
@@ -296,11 +297,12 @@ function portalDiscTexture() {
 // --- Хореография: герой идёт слева направо по миру ------------------------------
 const boyTrackA = track([
   [0, -2.2, 0], [1.2, -1.4, 0], [2.4, -0.2, 0], [3.6, 1.0, 0], [4.4, 1.7, 0],
-  [5.2, 2.4, 0.7], [6.0, 3.6, 1.9], [7.0, 5.8, 2.5], [8.5, 8.5, 2.7],
-  [10.0, 11.5, 2.2], [11.0, 13.8, 1.2], [11.8, 15.6, 0], [12.6, 16.2, 0],
+  [5.2, 2.3, 0.6], [5.8, 3.2, 1.5], [6.6, 4.9, 2.2], [7.6, 7.0, 2.35],
+  [8.1, 7.9, 2.25], [9.2, 10.0, 2.3], [9.7, 10.9, 2.15], [10.6, 12.8, 1.4],
+  [11.4, 14.8, 0.35], [12.0, 16.0, 0], [12.8, 16.4, 0],
   [16.0, 16.4, 0], [16.8, 17.2, 0], [17.6, 20.5, 1.6], [18.4, 24.0, 0.7],
-  [19.0, 26.0, 0.7], [19.8, 28.5, 2.2], [20.6, 30.5, 1.3], [21.2, 32.5, 1.3],
-  [22.0, 35.0, 2.8], [22.8, 37.5, 1.9], [23.4, 39.5, 1.9], [24.2, 41.5, 3.8],
+  [19.0, 26.0, 0.7], [19.8, 28.2, 2.3], [20.6, 30.5, 1.3], [21.2, 32.5, 1.3],
+  [22.0, 34.8, 2.9], [22.8, 37.5, 1.9], [23.4, 39.5, 1.9], [24.2, 41.3, 3.9],
   [24.8, 43.0, 4.6], [25.6, 44.5, 4.9], [26.0, 45.5, 4.7], [27.0, 47.0, 3.8],
   [28.2, 49.5, 2.8], [29.2, 50.5, 2.8], [29.55, 50.5, 2.8],
 ]);
@@ -321,7 +323,7 @@ const dogTrackB = track([
 ]);
 const dogPos = (t) => (t < 29.55 ? dogTrackA(t) : dogTrackB(t));
 const dogYawTrack = track([
-  [11.3, 0], [12.8, 0], [13.6, Math.PI], [15.9, Math.PI], [16.7, 0], [37, 0],
+  [11.3, 0], [12.8, 0], [13.6, -1.05], [15.9, -1.05], [16.7, 0], [37, 0],
 ]);
 
 const dragonTrack = track([
@@ -331,23 +333,30 @@ const dragonTrack = track([
 ]);
 
 const camOff = track([
-  [0, -1.4, 3.4, 11.5, 1.2, 1.7, 0],
-  [2.5, -1.6, 3.3, 11.0, 1.0, 1.7, 0],
-  [4.5, -1.8, 3.0, 10.5, 0.6, 1.8, 0],
-  [6.0, -1.2, 2.4, 11.0, 0.8, 1.2, 0],
-  [9.0, -1.4, 2.0, 11.5, 0.8, 1.1, 0],
-  [11.8, -2.0, 3.0, 12.0, 0.6, 1.5, 0],
-  [14.0, -2.2, 3.2, 12.5, 0.5, 1.5, 0],
-  [17.0, -3.2, 3.0, 16.5, -0.8, 1.7, 0],
-  [19.0, -3.6, 2.8, 17.5, -1.6, 1.7, 0],
-  [22.0, -3.8, 3.0, 17.0, -1.4, 1.8, 0],
-  [24.0, -4.0, 2.8, 17.0, -1.0, 1.9, 0],
-  [25.5, -4.5, 3.2, 18.5, -1.4, 2.1, 0],
-  [27.5, -4.2, 3.4, 18.0, -1.0, 2.0, 0],
-  [29.2, -2.6, 3.2, 13.0, 0.2, 1.7, 0],
-  [29.8, -1.6, 3.3, 12.0, 0.5, 1.9, 0],
-  [32.0, -1.8, 3.2, 12.0, 0.4, 2.1, 0],
-  [37.0, -2.0, 3.2, 12.5, 0.4, 2.3, 0],
+  [0, -1.2, 3.2, 11.0, 0.8, 1.5, 0],
+  [2.5, -0.6, 2.8, 10.5, 0.6, 1.6, 0],
+  [4.5, 0.8, 2.4, 10.5, 0.4, 1.7, 0],
+  [6.0, 3.2, 2.3, 10.5, 0.2, 1.4, 0],
+  [7.5, 3.8, 2.0, 10.0, 0.1, 1.3, 0],
+  [9.0, 3.2, 1.8, 10.5, 0.2, 1.2, 0],
+  [10.0, 0.8, 1.6, 11.5, 0.2, 1.2, 0],
+  [10.7, -5.0, 2.3, 4.5, 2.2, 0.9, 0],
+  [11.7, -4.4, 2.8, 6.0, 1.8, 1.1, 0],
+  [12.6, -1.6, 2.8, 9.5, 1.0, 1.3, 0],
+  [14.0, -0.8, 2.6, 11.0, 0.6, 1.4, 0],
+  [15.8, 0.4, 2.4, 10.5, 0.4, 1.5, 0],
+  [17.2, -0.8, 2.6, 13.5, 0.8, 1.6, 0],
+  [19.2, -0.4, 2.2, 14.5, 0.9, 1.7, 0],
+  [20.6, 1.8, 2.4, 12.5, 0.4, 1.8, 0],
+  [22.2, 0.2, 2.2, 14.0, 0.9, 1.8, 0],
+  [23.6, 2.2, 2.4, 12.0, 0.3, 1.9, 0],
+  [24.9, -1.8, 2.6, 17.5, -0.6, 2.4, 0],
+  [26.2, -1.0, 2.4, 17.0, -0.3, 2.3, 0],
+  [27.8, -1.8, 2.6, 16.0, 0.6, 2.1, 0],
+  [29.5, -1.4, 3.0, 11.5, 0.6, 1.7, 0],
+  [31.5, -0.4, 2.8, 11.0, 0.5, 1.8, 0],
+  [34.0, 0.4, 2.6, 11.0, 0.4, 2.0, 0],
+  [37.0, -0.6, 2.8, 11.5, 0.5, 2.1, 0],
 ]);
 const fovTrack = track([
   [0, 55], [5.5, 57], [7.5, 63], [10.5, 56], [17, 58], [23.5, 59],
@@ -791,13 +800,28 @@ const flightRings = [];
   const cols = [0xf59e0b, 0xa855f7, 0x38bdf8];
   [6, 9, 12].forEach((x, i) => {
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.7, 0.2, 14, 40),
+      new THREE.TorusGeometry(1.85, 0.18, 14, 44),
       stdMat(cols[i % 3], { emissive: cols[i % 3], emissiveIntensity: 0.75, roughness: 0.5 })
     );
-    ring.position.set(x, 2.4, -1.1);
+    ring.position.set(x, 2.7, 0);
+    ring.rotation.y = Math.PI / 2;
     scene.add(ring);
     flightRings.push({ ring, phase: i * 1.1 });
     addGlow(ring, cols[i % 3], 1.2, 0, 0, 0, 0.3);
+  });
+}
+{ // Кольца прыжков над разрывами платформ: Лео пролетает сквозь них на пике прыжка
+  const jcols = [0xf59e0b, 0x38bdf8, 0xa855f7];
+  [[28.7, 3.3, 1.45], [35.0, 3.85, 1.5], [41.4, 4.6, 1.6]].forEach((cfg, i) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(cfg[2], 0.15, 12, 40),
+      stdMat(jcols[i % 3], { emissive: jcols[i % 3], emissiveIntensity: 0.7, roughness: 0.5 })
+    );
+    ring.position.set(cfg[0], cfg[1], 0);
+    ring.rotation.y = Math.PI / 2;
+    scene.add(ring);
+    flightRings.push({ ring, phase: 3.4 + i * 1.1 });
+    addGlow(ring, jcols[i % 3], 1.0, 0, 0, 0, 0.28);
   });
 }
 function buildPortal(radius = 1.9) {
@@ -1465,6 +1489,29 @@ const finalText = new THREE.Group();
 
 // --- Позы персонажей -----------------------------------------------------------------
 let lastMood = "";
+// --- Мягкие тени от ключевого света (следуют за героем) ---------------------
+{
+  const keyLight = three.lights.key;
+  three.renderer.shadowMap.enabled = true;
+  three.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  const sc = keyLight.shadow.camera;
+  sc.left = -11; sc.right = 11; sc.top = 11; sc.bottom = -11; sc.near = 2; sc.far = 75;
+  sc.updateProjectionMatrix();
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.03;
+  scene.add(keyLight.target);
+  scene.traverse((o) => {
+    if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.material.transparent) o.receiveShadow = true;
+  });
+  for (const g of [boy, dog, dragon]) {
+    g.traverse((o) => {
+      if (o.isMesh && o.material && !o.material.transparent) { o.castShadow = true; o.receiveShadow = false; }
+    });
+  }
+}
+
 function updateBoy(t) {
   const clock = animClock(t);
   const p = boyPos(t);
@@ -1496,8 +1543,8 @@ function updateBoy(t) {
   let legNear = swing * 0.95 * runAmt + airAmt * 0.95 + crouchAmt * 0.55 + idleAmt * 0.22;
   let legFar = -swing * 0.95 * runAmt - airAmt * 0.55 - crouchAmt * 0.4 - idleAmt * 0.22;
   if (flightAmt > 0.01) {
-    legNear = lerp(legNear, 0.28 + Math.sin(clock * 6) * 0.14, flightAmt);
-    legFar = lerp(legFar, -0.12 + Math.cos(clock * 6) * 0.14, flightAmt);
+    legNear = lerp(legNear, 0.12 + Math.sin(clock * 6) * 0.1, flightAmt);
+    legFar = lerp(legFar, -0.05 + Math.cos(clock * 6) * 0.1, flightAmt);
   }
   boyParts.legNear.rotation.z = legNear;
   boyParts.legFar.rotation.z = legFar;
@@ -1516,18 +1563,20 @@ function updateBoy(t) {
   armNear = lerp(armNear, 1.9, holdAmt);
   armNear = lerp(armNear, 2.65, pointAmt);
   boyParts.armNear.rotation.z = armNear;
+  // Поднятая рука с мечом уходит за голову, чтобы лицо оставалось видно камере
+  boyParts.armNear.rotation.x = -0.6 * swordRaise * (1 - swordChop) * swordAmt;
   boyParts.armFar.rotation.z = armFar;
 
   const torso = boyParts.torsoG;
   torso.rotation.z = -0.14 * runAmt - 0.38 * crouchAmt - 0.18 * flightAmt - 0.22 * petAmt
     + 0.2 * swordRaise * (1 - swordChop) * swordAmt - 0.32 * swordChop * swordAmt
     + 0.16 * pointAmt;
-  torso.rotation.y = -0.35 * petAmt + swordAmt * lerp(-0.35, 0.3, swordChop) * (1 - sstep(26.4, 28.2, t) * 0.75);
+  torso.rotation.y = -0.35 * petAmt + swordAmt * lerp(-0.12, 0.3, swordChop) * (1 - sstep(26.4, 28.2, t) * 0.75);
 
   const head = boyParts.headG;
   head.rotation.z = -0.2 * petAmt - 0.08 * flightAmt - 0.16 * swordRaise * swordAmt * (1 - swordChop)
     - 0.06 * swordChop * swordAmt + 0.22 * pointAmt + idleAmt * Math.sin(clock * 1.8) * 0.03;
-  head.rotation.y = 0.12 * waveAmt - 0.08 * petAmt;
+  head.rotation.y = 0.12 * waveAmt - 0.08 * petAmt + 0.32 * swordRaise * (1 - swordChop) * swordAmt;
 
   let mood = "happy";
   if ((t > 5.0 && t < 11.9) || (t > 17.2 && t < 23.7)) mood = "wow";
@@ -1539,10 +1588,15 @@ function updateBoy(t) {
   boyParts.sword.visible = t >= 24.55 && t < 29.55;
   boyParts.handCube.visible = t >= 30.1 && t < 31.5;
 
-  const faceCam = 0.5 + 0.5 * Math.max(1 - sstep(3.8, 4.6, t), sstep(29.8, 30.7, t));
-  boy.rotation.y = -0.18 * faceCam + torso.rotation.y * 0.3;
+  // Лицо всегда вперёд к камере (кроме короткого вида сзади у последнего кольца)
+  const camA = camOff(t);
+  const desiredYaw = clamp(Math.atan2(camA[0], Math.max(2.2, camA[2])), -0.95, 0.95);
+  const backAmt = sstep(10.3, 11.0, t) * (1 - sstep(11.8, 12.5, t));
+  const faceAmt = (1 - flightAmt * 0.65) * (1 - backAmt);
+  boy.rotation.y = desiredYaw * 0.92 * faceAmt + torso.rotation.y * 0.3;
   const leapTilt = win(t, 23.4, 28.4, 0.8);
-  boy.rotation.z = flightAmt * -0.3 - leapTilt * 0.3 + pointAmt * 0.05;
+  const jumpTiltAmt = clamp(pulse(t, 19.8, 0.45) + pulse(t, 22.0, 0.45) + pulse(t, 24.2, 0.5), 0, 1);
+  boy.rotation.z = flightAmt * -1.12 - leapTilt * 0.3 - jumpTiltAmt * 0.45 * (1 - flightAmt) + pointAmt * 0.05;
   const bob = Math.abs(Math.sin(phase)) * 0.09 * runAmt + Math.sin(clock * 2.1) * 0.04 * idleAmt - crouchAmt * 0.22;
   boy.position.set(p[0], p[1] + bob, 0);
   boy.scale.set(1, 1 - crouchAmt * 0.07, 1);
@@ -1716,6 +1770,10 @@ function updateCamera(t) {
   const sx = noise2D(t * 13.7, 4.2, 31) * shake;
   const sy = noise2D(9.1, t * 15.3, 47) * shake;
   camera.position.set(posArr[0] + sx, posArr[1] + sy, posArr[2]);
+  const keyLight = three.lights.key;
+  keyLight.position.set(bp[0] - 13, bp[1] + 19, 11);
+  keyLight.target.position.set(bp[0], bp[1], 0);
+  keyLight.target.updateMatrixWorld();
   camera.lookAt(tgtArr[0], tgtArr[1], tgtArr[2]);
   camera.rotation.z += noise2D(t * 9.4, 2.2, 71) * shake * 0.3;
   const fov = fovTrack(t)[0] - Math.exp(-Math.pow(t - HIT_T, 2) / 0.25) * 3.5;
